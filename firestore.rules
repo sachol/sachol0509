@@ -1,0 +1,60 @@
+rules_version = '2';
+
+// Firebase 콘솔 → Firestore Database → 규칙(Rules) 탭에 그대로 붙여넣어 적용하세요.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 관리자 판별 함수
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
+    }
+
+    // ===== users =====
+    match /users/{userId} {
+      // 본인 read/write 가능
+      // 회원가입 시점에는 자기 문서만 create 허용
+      // 관리자(admin)는 모든 회원 조회 가능
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId)
+        && request.resource.data.role == "student";
+      // 일반 사용자: 본인 문서만 수정 가능, role 필드는 변경 불가
+      // 관리자: 모든 회원 수정 가능
+      allow update: if isAdmin()
+        || (isOwner(userId) && !('role' in request.resource.data.diff(resource.data).affectedKeys()));
+      allow delete: if isAdmin();
+    }
+
+    // ===== certifications (자격증 마스터) =====
+    match /certifications/{certId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ===== programs (교육 프로그램) =====
+    match /programs/{programId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ===== applications (자격증 신청) =====
+    match /applications/{applicationId} {
+      // 본인 신청만 read, admin은 전체 read
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      // 신청 생성: 본인만 자기 userId로 생성 가능, status는 무조건 pending
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == "pending";
+      // 수정: admin만 가능 (status, paymentStatus, adminNote 등 처리)
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}

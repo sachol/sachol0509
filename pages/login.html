@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>로그인 - 뉴콘텐츠능력개발원</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div id="siteHeader"></div>
+
+<section class="section">
+  <div class="container" style="max-width:480px">
+    <div class="card" style="padding:40px 32px">
+      <div style="text-align:center;margin-bottom:32px">
+        <div style="width:56px;height:56px;background:var(--primary-50);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px">
+          <i class="ti ti-video" style="font-size:28px;color:var(--primary-600)"></i>
+        </div>
+        <h1 style="font-size:var(--font-size-3xl);font-weight:700;margin-bottom:4px">뉴콘텐츠능력개발원</h1>
+        <p style="color:var(--neutral-500);font-size:var(--font-size-sm)">자격증 신청 및 마이페이지 이용을 위한 로그인</p>
+      </div>
+
+      <div class="tabs" style="margin-bottom:24px">
+        <button class="tab active" data-tab="signin">로그인</button>
+        <button class="tab" data-tab="signup">회원가입</button>
+      </div>
+
+      <!-- 로그인 폼 -->
+      <form id="signinForm" class="tab-pane active">
+        <div class="form-group">
+          <label class="form-label">이메일</label>
+          <input type="email" class="form-input" name="email" placeholder="example@email.com" required autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label class="form-label">비밀번호</label>
+          <input type="password" class="form-input" name="password" placeholder="비밀번호" required autocomplete="current-password">
+        </div>
+        <div style="text-align:right;margin-bottom:16px">
+          <a href="#" id="forgotPassword" style="font-size:var(--font-size-sm);color:var(--primary-600)">비밀번호를 잊으셨나요?</a>
+        </div>
+        <button type="submit" class="btn btn-primary btn-md btn-block" id="signinBtn"><i class="ti ti-login"></i> 로그인</button>
+
+        <div style="display:flex;align-items:center;gap:12px;margin:24px 0;color:var(--neutral-400);font-size:var(--font-size-sm)">
+          <div style="flex:1;height:1px;background:var(--neutral-200)"></div>
+          <span>또는</span>
+          <div style="flex:1;height:1px;background:var(--neutral-200)"></div>
+        </div>
+
+        <button type="button" class="btn btn-secondary btn-md btn-block" id="googleSigninBtn" style="border:1.5px solid var(--neutral-300)">
+          <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84c-.21 1.13-.84 2.08-1.78 2.72v2.26h2.88c1.69-1.55 2.66-3.84 2.66-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.81 5.96-2.18l-2.88-2.26c-.8.54-1.83.86-3.08.86-2.36 0-4.36-1.6-5.07-3.74H.96v2.34C2.45 15.97 5.48 18 9 18z"/><path fill="#FBBC04" d="M3.93 10.68c-.18-.54-.28-1.12-.28-1.68s.1-1.14.28-1.68V4.96H.96A8.99 8.99 0 0 0 0 9c0 1.45.35 2.83.96 4.04l2.97-2.36z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.46 3.45 1.35l2.59-2.59C13.46.89 11.43 0 9 0 5.48 0 2.45 2.03.96 4.96l2.97 2.34C4.64 5.18 6.64 3.58 9 3.58z"/></svg>
+          Google 계정으로 로그인
+        </button>
+      </form>
+
+      <!-- 회원가입 폼 -->
+      <form id="signupForm" class="tab-pane hidden">
+        <div class="form-group">
+          <label class="form-label">이름 <span class="required">*</span></label>
+          <input type="text" class="form-input" name="name" placeholder="홍길동" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">이메일 <span class="required">*</span></label>
+          <input type="email" class="form-input" name="email" placeholder="example@email.com" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">비밀번호 <span class="required">*</span></label>
+          <input type="password" class="form-input" name="password" placeholder="6자 이상" required minlength="6">
+          <p class="form-hint">최소 6자 이상 입력해 주세요</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label">휴대폰 번호 <span class="required">*</span></label>
+          <input type="tel" class="form-input" name="phone" placeholder="010-1234-5678" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-md btn-block" id="signupBtn"><i class="ti ti-user-plus"></i> 회원가입</button>
+      </form>
+
+      <div id="authMessage" class="hidden mt-4"></div>
+    </div>
+  </div>
+</section>
+
+<div id="siteFooter"></div>
+
+<script type="module">
+import { renderHeader, renderFooter } from "../js/header.js";
+import { signUp, signIn, signInWithGoogle, resetPassword, getCurrentUser, authErrorMessage } from "../js/auth.js";
+import { showToast, getQueryParam, setLoading } from "../js/common.js";
+
+renderHeader("");
+renderFooter();
+
+// 이미 로그인된 경우 next 파라미터 또는 홈으로 이동
+(async () => {
+  const user = await getCurrentUser();
+  if (user) {
+    const next = getQueryParam("next");
+    window.location.href = next || "../index.html";
+  }
+})();
+
+// 탭 전환
+const tabs = document.querySelectorAll(".tab");
+const panes = {
+  signin: document.getElementById("signinForm"),
+  signup: document.getElementById("signupForm")
+};
+
+function activateTab(name) {
+  tabs.forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+  Object.entries(panes).forEach(([k, el]) => el.classList.toggle("hidden", k !== name));
+}
+
+tabs.forEach(t => t.addEventListener("click", () => activateTab(t.dataset.tab)));
+if (getQueryParam("tab") === "signup") activateTab("signup");
+
+function showMessage(msg, type = "error") {
+  const el = document.getElementById("authMessage");
+  el.className = `alert alert-${type === "error" ? "error" : "success"}`;
+  el.classList.remove("hidden");
+  el.innerHTML = `<i class="ti ti-${type === "error" ? "alert-circle" : "check"}"></i><div>${msg}</div>`;
+}
+
+function hideMessage() {
+  document.getElementById("authMessage").classList.add("hidden");
+}
+
+function redirectAfterAuth() {
+  const next = getQueryParam("next");
+  window.location.href = next || "../index.html";
+}
+
+// 로그인 처리
+document.getElementById("signinForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  hideMessage();
+  const btn = document.getElementById("signinBtn");
+  setLoading(btn, true);
+  const fd = new FormData(e.target);
+  try {
+    await signIn(fd.get("email"), fd.get("password"));
+    showToast("로그인되었습니다", "success");
+    setTimeout(redirectAfterAuth, 500);
+  } catch (err) {
+    showMessage(authErrorMessage(err));
+    setLoading(btn, false);
+  }
+});
+
+// Google 로그인
+document.getElementById("googleSigninBtn").addEventListener("click", async () => {
+  hideMessage();
+  const btn = document.getElementById("googleSigninBtn");
+  setLoading(btn, true);
+  try {
+    await signInWithGoogle();
+    showToast("로그인되었습니다", "success");
+    setTimeout(redirectAfterAuth, 500);
+  } catch (err) {
+    showMessage(authErrorMessage(err));
+    setLoading(btn, false);
+  }
+});
+
+// 회원가입 처리
+document.getElementById("signupForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  hideMessage();
+  const btn = document.getElementById("signupBtn");
+  setLoading(btn, true);
+  const fd = new FormData(e.target);
+  try {
+    await signUp({
+      email: fd.get("email"),
+      password: fd.get("password"),
+      name: fd.get("name"),
+      phone: fd.get("phone")
+    });
+    showToast("회원가입이 완료되었습니다", "success");
+    setTimeout(redirectAfterAuth, 500);
+  } catch (err) {
+    showMessage(authErrorMessage(err));
+    setLoading(btn, false);
+  }
+});
+
+// 비밀번호 재설정
+document.getElementById("forgotPassword").addEventListener("click", async (e) => {
+  e.preventDefault();
+  const email = document.querySelector("#signinForm input[name=email]").value.trim();
+  if (!email) {
+    showMessage("이메일을 먼저 입력해 주세요");
+    return;
+  }
+  try {
+    await resetPassword(email);
+    showMessage("비밀번호 재설정 메일을 보냈습니다. 이메일을 확인해 주세요.", "success");
+  } catch (err) {
+    showMessage(authErrorMessage(err));
+  }
+});
+</script>
+</body>
+</html>

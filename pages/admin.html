@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>관리자 - 뉴콘텐츠능력개발원</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+.admin-tabs { display:flex; gap:4px; margin-bottom:24px; flex-wrap:wrap; }
+.admin-tab { padding:10px 18px; background:white; border:1px solid var(--neutral-200); border-radius:var(--radius-md); cursor:pointer; font-size:var(--font-size-sm); font-weight:500; color:var(--neutral-700); }
+.admin-tab.active { background:var(--primary-500); color:white; border-color:var(--primary-500); }
+.admin-tab i { margin-right:4px; }
+.toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+.action-btn { padding:6px 10px; font-size:var(--font-size-xs); border-radius:var(--radius-sm); border:none; cursor:pointer; }
+.action-btn + .action-btn { margin-left:4px; }
+</style>
+</head>
+<body>
+<div id="siteHeader"></div>
+
+<section class="subhero">
+  <div class="subhero-inner">
+    <h1><i class="ti ti-shield-lock"></i> 관리자 대시보드</h1>
+    <p>자격과정 등록 관리 시스템</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div id="loadingBlock" class="loading-block"><span class="spinner"></span> 권한을 확인하는 중...</div>
+
+    <div id="adminContent" class="hidden">
+      <!-- Stats -->
+      <div class="grid grid-4 mb-8" id="adminStats"></div>
+
+      <!-- Tabs -->
+      <div class="admin-tabs">
+        <button class="admin-tab active" data-tab="applications"><i class="ti ti-file-text"></i> 신청 관리</button>
+        <button class="admin-tab" data-tab="certifications"><i class="ti ti-award"></i> 자격증 관리</button>
+        <button class="admin-tab" data-tab="programs"><i class="ti ti-school"></i> 프로그램 관리</button>
+        <button class="admin-tab" data-tab="users"><i class="ti ti-users"></i> 회원 관리</button>
+      </div>
+
+      <!-- 신청 관리 -->
+      <div id="tab-applications" class="tab-content">
+        <div class="card" style="padding:24px">
+          <div class="toolbar">
+            <h3 style="font-size:var(--font-size-xl);font-weight:700">자격증 신청 내역</h3>
+            <div style="display:flex;gap:8px">
+              <select class="form-input form-select" id="appStatusFilter" style="width:auto">
+                <option value="">전체 상태</option>
+                <option value="pending">대기중</option>
+                <option value="approved">승인됨</option>
+                <option value="rejected">거부됨</option>
+              </select>
+              <button class="btn btn-secondary btn-sm" id="refreshAppsBtn"><i class="ti ti-refresh"></i> 새로고침</button>
+            </div>
+          </div>
+          <div id="applicationsTable"><div class="loading-block"><span class="spinner"></span> 로딩 중...</div></div>
+        </div>
+      </div>
+
+      <!-- 자격증 관리 -->
+      <div id="tab-certifications" class="tab-content hidden">
+        <div class="card" style="padding:24px">
+          <div class="toolbar">
+            <h3 style="font-size:var(--font-size-xl);font-weight:700">자격증 마스터</h3>
+            <button class="btn btn-primary btn-sm" id="addCertBtn"><i class="ti ti-plus"></i> 자격증 추가</button>
+          </div>
+          <div id="certsTable"><div class="loading-block"><span class="spinner"></span> 로딩 중...</div></div>
+        </div>
+      </div>
+
+      <!-- 프로그램 관리 -->
+      <div id="tab-programs" class="tab-content hidden">
+        <div class="card" style="padding:24px">
+          <div class="toolbar">
+            <h3 style="font-size:var(--font-size-xl);font-weight:700">교육 프로그램</h3>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-secondary btn-sm" id="seedProgramsBtn"><i class="ti ti-seeding"></i> 시드 데이터 생성</button>
+              <button class="btn btn-primary btn-sm" id="addProgramBtn"><i class="ti ti-plus"></i> 프로그램 추가</button>
+            </div>
+          </div>
+          <div id="programsTable"><div class="loading-block"><span class="spinner"></span> 로딩 중...</div></div>
+        </div>
+      </div>
+
+      <!-- 회원 관리 -->
+      <div id="tab-users" class="tab-content hidden">
+        <div class="card" style="padding:24px">
+          <h3 style="font-size:var(--font-size-xl);font-weight:700;margin-bottom:16px">회원 목록</h3>
+          <div id="usersTable"><div class="loading-block"><span class="spinner"></span> 로딩 중...</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 신청 상세 모달 -->
+<div class="modal-backdrop" id="appDetailModal">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header">
+      <div class="modal-title">신청 상세</div>
+      <button class="modal-close" data-close-modal><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body" id="appDetailBody"></div>
+    <div class="modal-footer" id="appDetailFooter"></div>
+  </div>
+</div>
+
+<!-- 자격증 추가/수정 모달 -->
+<div class="modal-backdrop" id="certFormModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="certFormTitle">자격증 추가</div>
+      <button class="modal-close" data-close-modal><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <form id="certForm">
+        <input type="hidden" name="id">
+        <div class="form-group"><label class="form-label">자격증명 <span class="required">*</span></label><input type="text" class="form-input" name="name" required></div>
+        <div class="form-group"><label class="form-label">등급 <span class="required">*</span></label>
+          <select class="form-input form-select" name="level" required>
+            <option value="1급">1급</option><option value="2급">2급</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">설명</label><textarea class="form-input" name="description" rows="3"></textarea></div>
+        <div class="form-group"><label class="form-label">응시자격</label><input type="text" class="form-input" name="requirements"></div>
+        <div class="form-group"><label class="form-label">시험방식</label><input type="text" class="form-input" name="examMethod" placeholder="필기 + 실기"></div>
+        <div class="form-group"><label class="form-label">검정료 (원)</label><input type="number" class="form-input" name="examFee" min="0"></div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-md" data-close-modal>취소</button>
+      <button class="btn btn-primary btn-md" id="saveCertBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 프로그램 추가/수정 모달 -->
+<div class="modal-backdrop" id="programFormModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="programFormTitle">프로그램 추가</div>
+      <button class="modal-close" data-close-modal><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <form id="programForm">
+        <input type="hidden" name="id">
+        <div class="form-group"><label class="form-label">프로그램명 <span class="required">*</span></label><input type="text" class="form-input" name="title" required></div>
+        <div class="form-group"><label class="form-label">레벨 <span class="required">*</span></label>
+          <select class="form-input form-select" name="level" required>
+            <option value="기초">기초</option><option value="자격대비">자격대비</option><option value="심화">심화</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">연계 자격증</label>
+          <select class="form-input form-select" name="targetCertId">
+            <option value="">없음</option><option value="level2">2급</option><option value="level1">1급</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">기간</label><input type="text" class="form-input" name="duration" placeholder="8주 (32시간)"></div>
+        <div class="form-group"><label class="form-label">일정</label><input type="text" class="form-input" name="schedule" placeholder="매주 화·목 19:00-21:00"></div>
+        <div class="form-group"><label class="form-label">가격 (원)</label><input type="number" class="form-input" name="price" min="0"></div>
+        <div class="form-group"><label class="form-label">정원</label><input type="number" class="form-input" name="capacity" min="0"></div>
+        <div class="form-group"><label class="form-label">설명</label><textarea class="form-input" name="description" rows="3"></textarea></div>
+        <div class="form-group"><label class="form-label">상태</label>
+          <select class="form-input form-select" name="status">
+            <option value="active">활성</option><option value="closed">종료</option>
+          </select>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-md" data-close-modal>취소</button>
+      <button class="btn btn-primary btn-md" id="saveProgramBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<div id="siteFooter"></div>
+
+<script type="module" src="../js/admin.js"></script>
+</body>
+</html>
